@@ -5,7 +5,8 @@ const db = require('./config/db');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // In-memory OTP store (college demo ke liye)
 const otpStore = new Map();
@@ -152,15 +153,25 @@ app.get('/api/equipments', async (req, res) => {
 
 // 5. Add Equipment (Partner App)
 app.post('/api/equipments', async (req, res) => {
-  const { owner_id, category_id, brand_model, hp_power, rate_per_hour, rate_per_acre, fuel_included, village_or_ward, district, tehsil, pincode, image_url } = req.body;
   try {
-    const img = image_url || `https://placehold.co/600x400?text=${encodeURIComponent(brand_model)}`;
-    const [result] = await db.query(
-      `INSERT INTO equipments (owner_id, category_id, brand_model, hp_power, rate_per_hour, rate_per_acre, fuel_included, village_or_ward, district, tehsil, pincode, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [owner_id, category_id, brand_model, hp_power, rate_per_hour, rate_per_acre, fuel_included ? 1 : 0, village_or_ward, district, tehsil, pincode, img]
+    const {
+      owner_id, category_id, brand_model, hp_power,
+      pincode, rate_per_hour, rate_per_acre,
+      district, tehsil, village_or_ward, fuel_included, image_url
+    } = req.body;
+
+    const finalImg = image_url && image_url.startsWith('data:image')
+      ? image_url
+      : 'https://placehold.co/600x400?text=KrishiRent+Machine';
+
+    await db.query(
+      `INSERT INTO equipments
+       (owner_id, category_id, brand_model, hp_power, pincode, rate_per_hour, rate_per_acre, district, tehsil, village_or_ward, fuel_included, image_url, availability_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available')`,
+      [owner_id, category_id, brand_model, hp_power, pincode, rate_per_hour, rate_per_acre, district, tehsil, village_or_ward, fuel_included ? 1 : 0, finalImg]
     );
-    res.json({ message: 'Equipment added!', equipment_id: result.insertId });
+
+    res.json({ message: 'Machine aur photo database mein save ho gayi!' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
