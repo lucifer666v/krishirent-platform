@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiRent Partner - Owner Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { background: #f4f6f9; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .app-shell { max-width: 560px; margin: 0 auto; min-height: 100vh; background: #f4f6f9; padding-bottom: 40px; }
+    .partner-header {
+      background: linear-gradient(135deg, #0d47a1, #1976d2);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 0 0 22px 22px;
+      box-shadow: 0 4px 12px rgba(13, 71, 161, 0.25);
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e9ecef;
+    }
+    .stat-value { font-size: 1.25rem; font-weight: 800; color: #0d47a1; }
+    .stat-label { font-size: 0.72rem; color: #6c757d; font-weight: 600; }
+    .nav-pills .nav-link { color: #495057; font-size: 0.85rem; border-radius: 10px; }
+    .nav-pills .nav-link.active { background-color: #0d47a1; color: #fff; }
+    .card-clean { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .auth-box {
+      max-width: 420px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .auth-top {
+      background: linear-gradient(135deg, #0d47a1, #1976d2);
+      color: #fff;
+      padding: 24px 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LOGIN SCREEN (PARTNER) ==================== -->
+  <div id="loginScreen" class="px-3 d-none">
+    <div class="auth-box">
+      <div class="auth-top">
+        <h4 class="fw-bold mb-1">🤝 KrishiRent Partner</h4>
+        <small>Apne Tractor & Machines Rent par lagayein</small>
+      </div>
+      <div class="p-4">
+        <div id="otpStep1">
+          <label class="form-label small fw-bold">Mobile Number (10-digit)</label>
+          <input type="tel" id="loginMobile" class="form-control mb-3" maxlength="10" placeholder="e.g. 9826011111" />
+          <button class="btn btn-primary w-100 fw-bold py-2" onclick="sendPartnerOtp()">Send OTP →</button>
+        </div>
+
+        <div id="otpStep2" class="d-none">
+          <div class="alert alert-info py-2 small" id="otpInfoText">OTP bheja gaya hai.</div>
+          <label class="form-label small fw-bold">4-Digit OTP Daalein</label>
+          <input type="text" id="loginOtp" class="form-control mb-3 text-center fw-bold fs-5" maxlength="4" placeholder="----" />
+
+          <div id="newUserFields" class="d-none">
+            <label class="form-label small fw-bold">Aapka Naam (Owner Name)</label>
+            <input type="text" id="regName" class="form-control mb-2" placeholder="e.g. Mastram Mahobia" />
+            <div class="p-2 bg-light rounded-3 mb-3">
+              <div class="small fw-bold text-primary mb-1">📍 MP Location</div>
+              <select id="regDistrict" class="form-select form-select-sm mb-2" onchange="populateTehsils('reg')"></select>
+              <select id="regTehsil" class="form-select form-select-sm mb-2" onchange="populateVillages('reg')"></select>
+              <select id="regVillage" class="form-select form-select-sm mb-2" onchange="toggleOtherVillage('reg')"></select>
+              <input type="text" id="regCustomVillage" class="form-control form-control-sm d-none" placeholder="Apne gao ka naam likhein" />
+            </div>
+          </div>
+
+          <button class="btn btn-success w-100 fw-bold py-2 mb-2" onclick="verifyPartnerOtp()">Verify & Login</button>
+          <button class="btn btn-link btn-sm w-100 text-muted" onclick="resetOtpLogin()">← Number Badlein</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN PARTNER APP ==================== -->
+  <div id="mainApp" class="app-shell d-none">
+    <!-- Header -->
+    <div class="partner-header">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-0">🤝 KrishiRent Partner</h5>
+          <small id="partnerHeaderLabel" class="opacity-75">Owner Mode</small>
+        </div>
+        <span class="badge bg-warning text-dark fw-bold">Owner Mode</span>
+      </div>
+
+      <!-- Earnings Dashboard Card -->
+      <div class="row g-2 mt-3">
+        <div class="col-4">
+          <div class="stat-card">
+            <div class="stat-value" id="statBookings">0</div>
+            <div class="stat-label">Total Bookings</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="stat-card">
+            <div class="stat-value text-success" id="statEarnings">₹0</div>
+            <div class="stat-label">Total Earnings</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="stat-card">
+            <div class="stat-value text-primary" id="statMachines">0</div>
+            <div class="stat-label">Active Machines</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="px-3 mt-3">
+      <ul class="nav nav-pills nav-fill bg-white p-1 rounded-3 shadow-sm mb-3">
+        <li class="nav-item"><button class="nav-link active fw-semibold" onclick="showTab('bookings', this)">📥 Bookings</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" onclick="showTab('machines', this)">🚜 Machines</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" onclick="showTab('add', this)">➕ Add New</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" onclick="showTab('settings', this)">⚙️ Settings</button></li>
+      </ul>
+
+      <!-- TAB 1: Incoming Bookings -->
+      <div id="tab-bookings">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold text-primary mb-0">Incoming Bookings</h6>
+          <button class="btn btn-sm btn-outline-primary" onclick="loadBookings(); loadStats();">↻ Refresh</button>
+        </div>
+        <div id="bookingsList"><p class="text-muted small">Loading bookings...</p></div>
+      </div>
+
+      <!-- TAB 2: My Machines (Duty ON/OFF + Delete) -->
+      <div id="tab-machines" class="d-none">
+        <h6 class="fw-bold text-primary mb-2">Meri Machines (Duty ON/OFF)</h6>
+        <div id="machinesList"><p class="text-muted small">Loading machines...</p></div>
+      </div>
+
+      <!-- TAB 3: Add New Machine (with MP Village Dropdown) -->
+      <div id="tab-add" class="d-none">
+        <div class="card card-clean p-3 bg-white">
+          <h6 class="fw-bold text-primary mb-3">Nayi Machine List Karein</h6>
+          <input type="text" id="eqModel" class="form-control mb-2" placeholder="Model (e.g., John Deere 5310)" />
+          <select id="eqCategory" class="form-select mb-2">
+            <option value="1">Tractor</option>
+            <option value="2">Rotavator</option>
+            <option value="3">Harvester</option>
+            <option value="4">Seed Drill</option>
+          </select>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input type="number" id="eqHp" class="form-control" placeholder="HP (e.g. 55)" /></div>
+            <div class="col-6"><input type="text" id="eqPincode" class="form-control" maxlength="6" placeholder="Pincode (484661)" /></div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input type="number" id="eqRateHr" class="form-control" placeholder="₹/Hour" /></div>
+            <div class="col-6"><input type="number" id="eqRateAcre" class="form-control" placeholder="₹/Acre" /></div>
+          </div>
+
+          <div class="p-2 bg-light rounded-3 mb-2">
+            <div class="small fw-bold text-primary mb-1">📍 Machine Location (MP)</div>
+            <select id="addDistrict" class="form-select form-select-sm mb-2" onchange="populateTehsils('add')"></select>
+            <select id="addTehsil" class="form-select form-select-sm mb-2" onchange="populateVillages('add')"></select>
+            <select id="addVillage" class="form-select form-select-sm mb-2" onchange="toggleOtherVillage('add')"></select>
+            <input type="text" id="addCustomVillage" class="form-control form-control-sm d-none" placeholder="Apne gao ka naam likhein" />
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="eqFuel" checked />
+            <label class="form-check-label small" for="eqFuel">Diesel Included (Rate mein shamil hai)</label>
+          </div>
+          <button class="btn btn-primary w-100 fw-bold py-2" onclick="addEquipment()">Add Equipment</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: Settings & Logout -->
+      <div id="tab-settings" class="d-none">
+        <div class="card card-clean p-3 bg-white mb-3">
+          <h6 class="fw-bold text-primary mb-3">👤 Partner Profile</h6>
+          <div class="small mb-1"><strong>Naam:</strong> <span id="setName">-</span></div>
+          <div class="small mb-1"><strong>Mobile:</strong> <span id="setMobile">-</span></div>
+          <div class="small mb-1"><strong>District:</strong> <span id="setDistrict">-</span></div>
+          <div class="small mb-1"><strong>Tehsil:</strong> <span id="setTehsil">-</span></div>
+          <div class="small mb-0"><strong>Village:</strong> <span id="setVillage">-</span></div>
+        </div>
+
+        <div class="card card-clean p-3 bg-white mb-3">
+          <h6 class="fw-bold text-primary mb-2">⚙️ Basic Settings</h6>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="setNotif" checked />
+            <label class="form-check-label small" for="setNotif">Booking Notifications</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="setAutoRefresh" />
+            <label class="form-check-label small" for="setAutoRefresh">Auto-refresh Bookings (15s)</label>
+          </div>
+        </div>
+
+        <button class="btn btn-danger w-100 fw-bold py-2" onclick="logoutPartner()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let currentUser = null;
+    let isExistingUser = false;
+
+    const mpData = {
+      "Umaria": {
+        "Bandhavgarh (Umaria)": ["Karkeli", "Umaria", "Tala", "Bharoula", "Lorha", "Ghunguti", "Pinaura"],
+        "Manpur": ["Manpur", "Mala", "Dhamokhar", "Chhoti Tala", "Bara"],
+        "Pali": ["Pali", "Birsinghpur Pali", "Mangthar", "Dhaurai"],
+        "Nowrozabad": ["Nowrozabad", "Kodia", "Amiliha", "Kudri"],
+        "Chandia": ["Chandia", "Bakauli", "Kachharwar", "Pathari"]
+      },
+      "Shahdol": {
+        "Sohagpur (Shahdol)": ["Sohagpur", "Burhar", "Dhanpuri", "Amlai", "Singhpur", "Kalyanpur"],
+        "Beohari": ["Beohari", "Bansagar", "Deolond", "Khand"],
+        "Jaisinghnagar": ["Jaisinghnagar", "Kachhauha", "Bichhiya"],
+        "Jaitpur": ["Jaitpur", "Rasohini", "Keshwahi", "Batura"]
+      },
+      "Jabalpur": {
+        "Jabalpur Rural": ["Bhedaghat", "Tilwara", "Bargi", "Panagar", "Khamaria"],
+        "Sihora": ["Sihora", "Majholi", "Gosalpur", "Dharampura"],
+        "Patan": ["Patan", "Katangi", "Shahpura", "Bhitoni"]
+      },
+      "Katni": {
+        "Katni (Murwara)": ["Murwara", "Juhla", "Kachhargawan", "Kuthla"],
+        "Badwara": ["Badwara", "Bilhari", "Ubra", "Suhagi"],
+        "Vijayraghavgarh": ["Vijayraghavgarh", "Kymore", "Barhi"]
+      },
+      "Anuppur": {
+        "Anuppur": ["Anuppur", "Chachai", "Jaithari"],
+        "Kotma": ["Kotma", "Bijuri", "Pasan"],
+        "Pushprajgarh": ["Amarkantak", "Rajendragram", "Karpa"]
+      },
+      "Rewa": {
+        "Huzur (Rewa)": ["Rewa", "Govindgarh", "Raipur Karchuliyan"],
+        "Sirmour": ["Sirmour", "Semariya", "Dabhaura"]
+      },
+      "Satna": {
+        "Raghurajnagar": ["Satna", "Sohawal", "Kothi"],
+        "Maihar": ["Maihar", "Unchehra", "Amarpatan"]
+      }
+    };
+
+    function populateDistricts(prefix) {
+      const sel = document.getElementById(prefix + 'District');
+      sel.innerHTML = Object.keys(mpData).map(d => `<option value="${d}">${d}</option>`).join('');
+      populateTehsils(prefix);
+    }
+
+    function populateTehsils(prefix) {
+      const dist = document.getElementById(prefix + 'District').value;
+      const sel = document.getElementById(prefix + 'Tehsil');
+      sel.innerHTML = Object.keys(mpData[dist]).map(t => `<option value="${t}">${t}</option>`).join('');
+      populateVillages(prefix);
+    }
+
+    function populateVillages(prefix) {
+      const dist = document.getElementById(prefix + 'District').value;
+      const teh = document.getElementById(prefix + 'Tehsil').value;
+      const sel = document.getElementById(prefix + 'Village');
+      sel.innerHTML = mpData[dist][teh].map(v => `<option value="${v}">${v}</option>`).join('') +
+        `<option value="__other__">➕ Other (Apna gao type karein)</option>`;
+      toggleOtherVillage(prefix);
+    }
+
+    function toggleOtherVillage(prefix) {
+      const val = document.getElementById(prefix + 'Village').value;
+      document.getElementById(prefix + 'CustomVillage').classList.toggle('d-none', val !== '__other__');
+    }
+
+    function getSelectedVillage(prefix) {
+      const val = document.getElementById(prefix + 'Village').value;
+      return val === '__other__' ? document.getElementById(prefix + 'CustomVillage').value.trim() : val;
+    }
+
+    // AUTH FLOW
+    async function sendPartnerOtp() {
+      const mobile = document.getElementById('loginMobile').value.trim();
+      if (mobile.length !== 10) return Swal.fire('Oops!', 'Sahi 10-digit mobile number daalein.', 'warning');
+
+      try {
+        const res = await fetch(`${API}/auth/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mobile_number: mobile, role: 'owner' })
+        });
+        const data = await res.json();
+        if (!res.ok) return Swal.fire('Error', data.error || 'OTP error', 'error');
+
+        isExistingUser = data.is_existing;
+        document.getElementById('otpStep1').classList.add('d-none');
+        document.getElementById('otpStep2').classList.remove('d-none');
+        document.getElementById('otpInfoText').innerHTML = `OTP bheja gaya hai! <strong>(Demo OTP: ${data.otp})</strong>`;
+        document.getElementById('newUserFields').classList.toggle('d-none', isExistingUser);
+
+        if (!isExistingUser) populateDistricts('reg');
+      } catch (err) {
+        Swal.fire('Server Error', 'Backend (node server.js) chal raha hai kya?', 'error');
+      }
+    }
+
+    async function verifyPartnerOtp() {
+      const mobile_number = document.getElementById('loginMobile').value.trim();
+      const otp = document.getElementById('loginOtp').value.trim();
+      if (otp.length !== 4) return Swal.fire('Oops!', '4-digit OTP daalein.', 'warning');
+
+      const payload = { mobile_number, role: 'owner', otp };
+      if (!isExistingUser) {
+        payload.full_name = document.getElementById('regName').value.trim();
+        payload.district = document.getElementById('regDistrict').value;
+        payload.tehsil = document.getElementById('regTehsil').value;
+        payload.village = getSelectedVillage('reg');
+        if (!payload.full_name || !payload.village) {
+          return Swal.fire('Oops!', 'Apna naam aur gao zarur bharein.', 'warning');
+        }
+      }
+
+      try {
+        const res = await fetch(`${API}/auth/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return Swal.fire('Error', data.error || 'Verification failed', 'error');
+
+        currentUser = data.user;
+        localStorage.setItem('krishirent_partner_user', JSON.stringify(currentUser));
+        initMainApp();
+      } catch (err) {
+        Swal.fire('Error', err.message, 'error');
+      }
+    }
+
+    function resetOtpLogin() {
+      document.getElementById('otpStep2').classList.add('d-none');
+      document.getElementById('otpStep1').classList.remove('d-none');
+      document.getElementById('loginOtp').value = '';
+    }
+
+    function logoutPartner() {
+      localStorage.removeItem('krishirent_partner_user');
+      currentUser = null;
+      document.getElementById('mainApp').classList.add('d-none');
+      document.getElementById('loginScreen').classList.remove('d-none');
+      resetOtpLogin();
+    }
+
+    function initMainApp() {
+      document.getElementById('loginScreen').classList.add('d-none');
+      document.getElementById('mainApp').classList.remove('d-none');
+
+      document.getElementById('partnerHeaderLabel').innerText =
+        `${currentUser.full_name} (${currentUser.village || currentUser.district})`;
+
+      document.getElementById('setName').innerText = currentUser.full_name;
+      document.getElementById('setMobile').innerText = currentUser.mobile_number;
+      document.getElementById('setDistrict').innerText = currentUser.district || '-';
+      document.getElementById('setTehsil').innerText = currentUser.tehsil || '-';
+      document.getElementById('setVillage').innerText = currentUser.village || '-';
+
+      populateDistricts('add');
+      loadStats();
+      loadBookings();
+      loadMachines();
+    }
+
+    function showTab(tab, btn) {
+      ['bookings', 'machines', 'add', 'settings'].forEach(t =>
+        document.getElementById('tab-' + t).classList.toggle('d-none', t !== tab)
+      );
+      document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tab === 'bookings') { loadBookings(); loadStats(); }
+      if (tab === 'machines') loadMachines();
+    }
+
+    async function loadStats() {
+      const res = await fetch(`${API}/partner/${currentUser.user_id}/stats`);
+      const s = await res.json();
+      document.getElementById('statBookings').innerText = s.total_bookings;
+      document.getElementById('statEarnings').innerText = `₹${s.total_earnings.toFixed(0)}`;
+      document.getElementById('statMachines').innerText = s.active_machines;
+    }
+
+    async function loadBookings() {
+      const res = await fetch(`${API}/bookings?owner_id=${currentUser.user_id}`);
+      const bookings = await res.json();
+      const box = document.getElementById('bookingsList');
+      if (!bookings.length) {
+        box.innerHTML = `<div class="alert alert-info small">Abhi koi booking request nahi aayi hai.</div>`;
+        return;
+      }
+      box.innerHTML = bookings.map(b => `
+        <div class="card card-clean p-3 bg-white mb-2">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-bold">${b.brand_model}</div>
+              <div class="small text-muted">👨‍🌾 ${b.farmer_name} (${b.farmer_mobile})</div>
+              <div class="small text-muted">📅 ${b.booking_date.slice(0,10)} | ⏰ ${b.start_time} | ${b.duration_or_acres} (${b.billing_type})</div>
+              <div class="fw-bold text-success mt-1">Amount: ₹${Number(b.estimated_amount).toFixed(2)}</div>
+            </div>
+            <span class="badge ${b.booking_status === 'completed' ? 'bg-success' : b.booking_status === 'rejected' ? 'bg-danger' : 'bg-primary'} text-uppercase">${b.booking_status}</span>
+          </div>
+          <div class="mt-2">
+            ${b.booking_status === 'pending' ? `
+              <div class="d-flex gap-2">
+                <button class="btn btn-success btn-sm flex-fill fw-bold" onclick="bookingAction(${b.booking_id}, 'confirm')">Accept</button>
+                <button class="btn btn-outline-danger btn-sm flex-fill fw-bold" onclick="bookingAction(${b.booking_id}, 'reject')">Reject</button>
+              </div>` : ''}
+            ${b.booking_status === 'confirmed' ? `
+              <div class="input-group input-group-sm">
+                <input type="text" id="otp-${b.booking_id}" class="form-control" maxlength="4" placeholder="Farmer 4-digit OTP" />
+                <button class="btn btn-warning fw-bold" onclick="startWork(${b.booking_id})">Verify & Start</button>
+              </div>` : ''}
+            ${b.booking_status === 'in_progress' ? `
+              <button class="btn btn-success btn-sm w-100 fw-bold" onclick="bookingAction(${b.booking_id}, 'complete')">✅ Mark Complete & Generate Bill</button>` : ''}
+            ${b.booking_status === 'completed' ? `
+              <div class="alert alert-success py-1 px-2 mb-0 small fw-bold text-center">✅ Completed & Invoice Paid</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function bookingAction(id, action, otp = null) {
+      const res = await fetch(`${API}/bookings/${id}/action`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, otp })
+      });
+      const data = await res.json();
+      if (!res.ok) return Swal.fire('Error', data.error, 'error');
+      Swal.fire('Success', data.message, 'success');
+      loadBookings();
+      loadStats();
+    }
+
+    function startWork(id) {
+      const otp = document.getElementById(`otp-${id}`).value.trim();
+      if (otp.length !== 4) return Swal.fire('Oops!', 'Kisan ka 4-digit OTP daalein.', 'warning');
+      bookingAction(id, 'start', otp);
+    }
+
+    async function loadMachines() {
+      const res = await fetch(`${API}/equipments?show_all=true&owner_id=${currentUser.user_id}`);
+      const list = await res.json();
+      const box = document.getElementById('machinesList');
+      if (!list.length) {
+        box.innerHTML = `<div class="alert alert-info small">Aapne abhi koi machine add nahi ki hai. "Add New" tab se apna tractor list karein!</div>`;
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="card card-clean p-3 bg-white mb-2 d-flex flex-row justify-content-between align-items-center">
+          <div>
+            <div class="fw-bold">${m.brand_model}</div>
+            <div class="small text-muted">₹${m.rate_per_hour}/hr • ₹${m.rate_per_acre}/acre</div>
+            <div class="small text-muted">📍 ${m.village_or_ward}, ${m.dist || ''}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm fw-bold ${m.availability_status === 'available' ? 'btn-success' : 'btn-secondary'}"
+              onclick="toggleDuty(${m.equipment_id}, '${m.availability_status === 'available' ? 'unavailable' : 'available'}')">
+              ${m.availability_status === 'available' ? 'Duty ON' : 'Duty OFF'}
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteMachine(${m.equipment_id})">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleDuty(id, status) {
+      await fetch(`${API}/equipments/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ availability_status: status })
+      });
+      loadMachines();
+      loadStats();
+    }
+
+    async function deleteMachine(id) {
+      const ok = await Swal.fire({
+        title: 'Delete karein?',
+        text: 'Kya aap yeh machine list se hatana chahte hain?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Haan, Delete'
+      });
+      if (!ok.isConfirmed) return;
+
+      const res = await fetch(`${API}/equipments/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) return Swal.fire('Cannot Delete', data.error, 'error');
+      Swal.fire('Deleted!', 'Machine hata di gayi hai.', 'success');
+      loadMachines();
+      loadStats();
+    }
+
+    async function addEquipment() {
+      const payload = {
+        owner_id: currentUser.user_id,
+        category_id: document.getElementById('eqCategory').value,
+        brand_model: document.getElementById('eqModel').value.trim(),
+        hp_power: document.getElementById('eqHp').value,
+        pincode: document.getElementById('eqPincode').value.trim() || '484661',
+        rate_per_hour: document.getElementById('eqRateHr').value,
+        rate_per_acre: document.getElementById('eqRateAcre').value,
+        district: document.getElementById('addDistrict').value,
+        tehsil: document.getElementById('addTehsil').value,
+        village_or_ward: getSelectedVillage('add'),
+        fuel_included: document.getElementById('eqFuel').checked
+      };
+      if (!payload.brand_model || !payload.rate_per_hour || !payload.village_or_ward) {
+        return Swal.fire('Oops!', 'Model, Rate aur Village zarur bharein.', 'warning');
+      }
+      const res = await fetch(`${API}/equipments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return Swal.fire('Error', 'Machine add nahi hui.', 'error');
+      Swal.fire('Added!', 'Machine live ho gayi hai.', 'success');
+      document.getElementById('eqModel').value = '';
+      loadMachines();
+      loadStats();
+    }
+
+    // Boot
+    const saved = localStorage.getItem('krishirent_partner_user');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      initMainApp();
+    } else {
+      document.getElementById('loginScreen').classList.remove('d-none');
+    }
+  </script>
+</body>
+</html>
